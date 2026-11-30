@@ -252,17 +252,20 @@ enum RemapFlags {
 /// Sends the action's key or mouse button, down or up.
 func perform(_ a: ButtonAction, down: Bool) {
     let src = CGEventSource(stateID: .hidSystemState)
+    // Carry whatever modifiers are physically held (Shift/Ctrl/Option/Cmd) so games see e.g. Shift+1.
+    let held = CGEventSource.flagsState(.combinedSessionState)
+        .intersection([.maskShift, .maskControl, .maskAlternate, .maskCommand])
     switch a {
     case .fKey(let n):
         guard let code = ButtonAction.fKeyCodes[n],
               let e = CGEvent(keyboardEventSource: src, virtualKey: code, keyDown: down) else { return }
-        e.flags = .maskSecondaryFn      // real F-key presses carry the fn flag
+        e.flags = held.union(.maskSecondaryFn)   // real F-key presses carry the fn flag
         e.setIntegerValueField(.eventSourceUserData, value: RemapFlags.synthetic)
         e.post(tap: .cghidEventTap)
     case .numKey(let n):
         guard let code = ButtonAction.numKeyCodes[n],
               let e = CGEvent(keyboardEventSource: src, virtualKey: code, keyDown: down) else { return }
-        e.flags = []                    // plain digit: don't inherit fn from an earlier F-key
+        e.flags = held                  // held modifiers only; never inherit fn from an earlier F-key
         e.setIntegerValueField(.eventSourceUserData, value: RemapFlags.synthetic)
         e.post(tap: .cghidEventTap)
     case .mouseBack, .mouseForward, .middleClick:
@@ -271,6 +274,7 @@ func perform(_ a: ButtonAction, down: Bool) {
         guard let e = CGEvent(mouseEventSource: src, mouseType: down ? .otherMouseDown : .otherMouseUp,
                               mouseCursorPosition: loc, mouseButton: CGMouseButton(rawValue: UInt32(button)) ?? .center) else { return }
         e.setIntegerValueField(.mouseEventButtonNumber, value: button)
+        e.flags = held
         e.setIntegerValueField(.eventSourceUserData, value: RemapFlags.synthetic)
         e.post(tap: .cghidEventTap)
     case .standard, .disabled:

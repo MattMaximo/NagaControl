@@ -4,7 +4,7 @@ import Foundation
 import AppKit
 nonisolated(unsafe) var seen: [String] = []
 let listen: CGEventTapCallBack = { _, type, e, _ in
-  if type == .keyDown || type == .keyUp { seen.append("\(type == .keyDown ? "down" : "up") key \(e.getIntegerValueField(.keyboardEventKeycode)) fn=\(e.flags.contains(.maskSecondaryFn))") }
+  if type == .keyDown || type == .keyUp { seen.append("\(type == .keyDown ? "down" : "up") key \(e.getIntegerValueField(.keyboardEventKeycode)) fn=\(e.flags.contains(.maskSecondaryFn)) shift=\(e.flags.contains(.maskShift))") }
   if (type == .otherMouseDown || type == .otherMouseUp) && e.getIntegerValueField(.eventSourceUserData) == 777 { seen.append("LEAKED button \(e.getIntegerValueField(.mouseEventButtonNumber))") }
   return Unmanaged.passUnretained(e)
 }
@@ -32,6 +32,18 @@ MainActor.assumeIsolated {
     e.post(tap: .cghidEventTap)
   }
   RunLoop.main.run(until: Date().addingTimeInterval(0.5))
+  // Hold Shift (synthetic left-shift down), press the key-7 button again: expect key 7 with shift=true.
+  let sh = CGEventSource(stateID: .hidSystemState)
+  let shDown = CGEvent(keyboardEventSource: sh, virtualKey: 56, keyDown: true)!; shDown.flags = .maskShift; shDown.post(tap: .cghidEventTap)
+  RunLoop.main.run(until: Date().addingTimeInterval(0.2))
+  for down in [true, false] {
+    let e = CGEvent(mouseEventSource: nil, mouseType: down ? .otherMouseDown : .otherMouseUp, mouseCursorPosition: CGPoint(x: 300, y: 300), mouseButton: .center)!
+    e.setIntegerValueField(.mouseEventButtonNumber, value: 3); e.setIntegerValueField(.eventSourceUserData, value: 777)
+    e.post(tap: .cghidEventTap)
+  }
+  RunLoop.main.run(until: Date().addingTimeInterval(0.3))
+  let shUp = CGEvent(keyboardEventSource: sh, virtualKey: 56, keyDown: false)!; shUp.flags = []; shUp.post(tap: .cghidEventTap)
+  RunLoop.main.run(until: Date().addingTimeInterval(0.2))
   r.setAction(pid, .sniper, .fKey(3))
   r.handleReport(reportID: 4, [0x04, 0x51, 0, 0]); r.handleReport(reportID: 4, [0x04, 0, 0, 0])
   RunLoop.main.run(until: Date().addingTimeInterval(0.5))
