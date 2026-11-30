@@ -9,7 +9,7 @@ import SwiftUI
 ///   driver mode (OpenRazer's device_mode 0x03); they then arrive as codes on the mouse's keyboard
 ///   interface ("report 4", see OpenRazer razermouse_driver.c REP4_*), read via IOHID (Input Monitoring).
 enum MouseButtonID: String, CaseIterable, Codable, Identifiable {
-    case back, forward, middle, sniper, tiltLeft, tiltRight, dpiUp, dpiDown, dpiCycle, scrollMode, profile
+    case forward, back, middle, sniper, tiltLeft, tiltRight, dpiUp, dpiDown, dpiCycle, scrollMode, profile
     var id: String { rawValue }
 
     var label: String {
@@ -61,7 +61,7 @@ enum ButtonAction: Hashable, Codable, Identifiable {
         case .standard: return "Default"
         case .disabled: return "Do nothing"
         case .fKey(let n): return "F\(n)"
-        case .numKey(let n): return "Key \(n)"
+        case .numKey(let n): return "\(n)"
         case .mouseBack: return "Back"
         case .mouseForward: return "Forward"
         case .middleClick: return "Middle click"

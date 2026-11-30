@@ -127,11 +127,11 @@ struct MouseModel {
         case 0x0099: return MouseModel(name: "Basilisk V3", maxDPI: 26000, byteDPI: false, wireless: false,
                                        zones: [.all, .logo, .scrollWheel], rgb: true, family: .extended,
                                        transactionID: 0x1F, usbIndex: 3, scrollControls: true, defaultEffect: .spectrum,
-                                       buttons: [.back, .forward, .sniper, .middle, .tiltLeft, .tiltRight, .dpiCycle, .scrollMode])
+                                       buttons: [.forward, .back, .sniper, .middle, .tiltLeft, .tiltRight, .dpiCycle, .scrollMode])
         case 0x00CB: return MouseModel(name: "Basilisk V3 35K", maxDPI: 35000, byteDPI: false, wireless: false,
                                        zones: [.all, .logo, .scrollWheel], rgb: true, family: .extended,
                                        transactionID: 0x1F, usbIndex: 3, scrollControls: true, defaultEffect: .spectrum,
-                                       buttons: [.back, .forward, .sniper, .middle, .tiltLeft, .tiltRight, .dpiCycle, .scrollMode])
+                                       buttons: [.forward, .back, .sniper, .middle, .tiltLeft, .tiltRight, .dpiCycle, .scrollMode])
         default: return nil
         }
     }

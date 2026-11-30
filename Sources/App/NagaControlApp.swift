@@ -56,6 +56,7 @@ struct ContentView: View {
     @ObservedObject var remap = ButtonRemapper.shared
     @ObservedObject var updater = Updater.shared
     @State private var showLog = false
+    @State private var confirmQuit = false
     @State private var cardsHeight: CGFloat = 500
 
     var body: some View {
@@ -76,6 +77,7 @@ struct ContentView: View {
         .background(Theme.page)
         .tint(razerGreen)
         .controlSize(.small)
+        .onDisappear { confirmQuit = false }
     }
 
     var cards: some View {
@@ -129,10 +131,14 @@ struct ContentView: View {
             } else if updater.state == .installing {
                 ProgressView().controlSize(.mini)
             }
-            Button { mouse.rescan() } label: { Image(systemName: "arrow.clockwise") }
-                .buttonStyle(.borderless).foregroundStyle(Theme.inkSoft).help("Re-read the mouse")
-            Button { NSApp.terminate(nil) } label: { Image(systemName: "power") }
-                .buttonStyle(.borderless).foregroundStyle(Theme.inkSoft).help("Quit Naga Control")
+            if confirmQuit {
+                Text("Quit Naga Control?").font(.system(size: 11)).foregroundStyle(Theme.inkSoft)
+                Button { confirmQuit = false } label: { Text("Cancel").padding(.horizontal, 8) }.buttonStyle(Chip(active: false)).fixedSize()
+                Button { NSApp.terminate(nil) } label: { Text("Quit").padding(.horizontal, 8) }.buttonStyle(Chip(active: true)).fixedSize()
+            } else {
+                Button { confirmQuit = true } label: { Image(systemName: "power") }
+                    .buttonStyle(.borderless).foregroundStyle(Theme.inkSoft).help("Quit Naga Control")
+            }
         }
         .padding(.horizontal, 12).padding(.vertical, 8)
         .background(Color.white)
@@ -227,13 +233,7 @@ struct ContentView: View {
                 Row(b.label) {
                     HStack(spacing: 6) {
                         Circle().fill(remap.lastPressed == b ? razerGreen : Color.clear).frame(width: 6, height: 6)
-                        Picker("", selection: Binding(get: { remap.action(dev.pid, b) },
-                                                      set: { remap.setAction(dev.pid, b, $0); mouse.syncDriverMode() })) {
-                            ForEach(Array(ButtonAction.menuGroups.enumerated()), id: \.offset) { i, group in
-                                if i > 0 { Divider() }
-                                ForEach(group) { Text($0.label).tag($0) }
-                            }
-                        }.labelsHidden().fixedSize()
+                        actionMenu(remap.action(dev.pid, b)) { remap.setAction(dev.pid, b, $0); mouse.syncDriverMode() }
                     }
                 }
             }
@@ -248,6 +248,26 @@ struct ContentView: View {
             }
         }
         .onAppear { remap.refreshPermissions() }
+    }
+
+    /// Compact action picker: F-keys and number keys live in submenus so the list stays short.
+    func actionMenu(_ current: ButtonAction, set: @escaping (ButtonAction) -> Void) -> some View {
+        func item(_ a: ButtonAction) -> some View {
+            Toggle(a.label, isOn: Binding(get: { current == a }, set: { _ in set(a) }))
+        }
+        let inF = ButtonAction.fKeys.contains(current), inNum = ButtonAction.numberKeys.contains(current)
+        return Menu {
+            item(.standard)
+            Divider()
+            Menu(inF ? "F-keys  (\(current.label))" : "F-keys") { ForEach(ButtonAction.fKeys) { item($0) } }
+            Menu(inNum ? "Number keys  (\(current.label))" : "Number keys") { ForEach(ButtonAction.numberKeys) { item($0) } }
+            Divider()
+            ForEach(ButtonAction.mouseActions) { item($0) }
+            item(.disabled)
+        } label: {
+            Text(current.label)
+        }
+        .menuStyle(.button).fixedSize()
     }
 
     func permissionRow(_ text: String, grant: @escaping () -> Void) -> some View {
