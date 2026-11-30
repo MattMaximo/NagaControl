@@ -52,6 +52,7 @@ enum ButtonAction: Hashable, Codable, Identifiable {
     case standard          // what the button does out of the box
     case disabled
     case fKey(Int)         // 1...12
+    case numKey(Int)       // 0...9 (top number row)
     case mouseBack, mouseForward, middleClick
     var id: String { label }
 
@@ -60,13 +61,23 @@ enum ButtonAction: Hashable, Codable, Identifiable {
         case .standard: return "Default"
         case .disabled: return "Do nothing"
         case .fKey(let n): return "F\(n)"
+        case .numKey(let n): return "Key \(n)"
         case .mouseBack: return "Back"
         case .mouseForward: return "Forward"
         case .middleClick: return "Middle click"
         }
     }
 
-    static let menu: [ButtonAction] = [.standard] + (1...12).map { .fKey($0) } + [.mouseBack, .mouseForward, .middleClick, .disabled]
+    static let fKeys: [ButtonAction] = (1...12).map { .fKey($0) }
+    static let numberKeys: [ButtonAction] = ([1, 2, 3, 4, 5, 6, 7, 8, 9, 0]).map { .numKey($0) }
+    static let mouseActions: [ButtonAction] = [.mouseBack, .mouseForward, .middleClick]
+    /// Picker groups, shown with dividers between them.
+    static let menuGroups: [[ButtonAction]] = [[.standard], fKeys, numberKeys, mouseActions, [.disabled]]
+    static let menu: [ButtonAction] = menuGroups.flatMap { $0 }
+
+    /// macOS virtual key codes for the number row 0–9 (kVK_ANSI_0…9).
+    static let numKeyCodes: [Int: CGKeyCode] = [1: 18, 2: 19, 3: 20, 4: 21, 5: 23, 6: 22,
+                                                7: 26, 8: 28, 9: 25, 0: 29]
 
     /// macOS virtual key codes for F1–F12 (kVK_F1…).
     static let fKeyCodes: [Int: CGKeyCode] = [1: 122, 2: 120, 3: 99, 4: 118, 5: 96, 6: 97,
@@ -246,6 +257,12 @@ func perform(_ a: ButtonAction, down: Bool) {
         guard let code = ButtonAction.fKeyCodes[n],
               let e = CGEvent(keyboardEventSource: src, virtualKey: code, keyDown: down) else { return }
         e.flags = .maskSecondaryFn      // real F-key presses carry the fn flag
+        e.setIntegerValueField(.eventSourceUserData, value: RemapFlags.synthetic)
+        e.post(tap: .cghidEventTap)
+    case .numKey(let n):
+        guard let code = ButtonAction.numKeyCodes[n],
+              let e = CGEvent(keyboardEventSource: src, virtualKey: code, keyDown: down) else { return }
+        e.flags = []                    // plain digit: don't inherit fn from an earlier F-key
         e.setIntegerValueField(.eventSourceUserData, value: RemapFlags.synthetic)
         e.post(tap: .cghidEventTap)
     case .mouseBack, .mouseForward, .middleClick:

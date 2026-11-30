@@ -1,5 +1,5 @@
 // UI tool: proves remapping with synthetic events (no mouse I/O). Posts a button-3 click and a fake
-// "report 4" sniper press; expects F1 then F3 key events and the original button-3 events swallowed.
+// "report 4" sniper press; expects F1, key 7 (kVK 26), then F3 key events and the original button-3 events swallowed.
 import Foundation
 import AppKit
 nonisolated(unsafe) var seen: [String] = []
@@ -19,6 +19,13 @@ MainActor.assumeIsolated {
   r.setConnected([pid])
   r.setAction(pid, .back, .fKey(1))
   RunLoop.main.run(until: Date().addingTimeInterval(0.3)); print("tap:", RemapFlags.tap != nil, "enabled:", RemapFlags.enabled, "actions:", RemapFlags.actions)
+  for down in [true, false] {
+    let e = CGEvent(mouseEventSource: nil, mouseType: down ? .otherMouseDown : .otherMouseUp, mouseCursorPosition: CGPoint(x: 300, y: 300), mouseButton: .center)!
+    e.setIntegerValueField(.mouseEventButtonNumber, value: 3); e.setIntegerValueField(.eventSourceUserData, value: 777)
+    e.post(tap: .cghidEventTap)
+  }
+  RunLoop.main.run(until: Date().addingTimeInterval(0.5))
+  r.setAction(pid, .back, .numKey(7))
   for down in [true, false] {
     let e = CGEvent(mouseEventSource: nil, mouseType: down ? .otherMouseDown : .otherMouseUp, mouseCursorPosition: CGPoint(x: 300, y: 300), mouseButton: .center)!
     e.setIntegerValueField(.mouseEventButtonNumber, value: 3); e.setIntegerValueField(.eventSourceUserData, value: 777)

@@ -229,7 +229,10 @@ struct ContentView: View {
                         Circle().fill(remap.lastPressed == b ? razerGreen : Color.clear).frame(width: 6, height: 6)
                         Picker("", selection: Binding(get: { remap.action(dev.pid, b) },
                                                       set: { remap.setAction(dev.pid, b, $0); mouse.syncDriverMode() })) {
-                            ForEach(ButtonAction.menu) { Text($0.label).tag($0) }
+                            ForEach(Array(ButtonAction.menuGroups.enumerated()), id: \.offset) { i, group in
+                                if i > 0 { Divider() }
+                                ForEach(group) { Text($0.label).tag($0) }
+                            }
                         }.labelsHidden().fixedSize()
                     }
                 }
